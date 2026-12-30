@@ -2,6 +2,8 @@
 
 #include <ucontext.h>
 
+#include <csetjmp>
+#include <csignal>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -99,8 +101,39 @@ bool memWrite(uintptr_t addr, const uint8_t* data, size_t len) { return std::mem
 bool memReadable(uintptr_t, size_t) { return true; }
 uintptr_t tlsBlock() { return 0; }
 
-bool runGuarded(uintptr_t, pengvin_guarded_fn fn, uintptr_t arg, uint32_t*, uintptr_t*) {
+// a real guard, as PengVIn's: a fault jumps back to the innermost guard of its thread
+thread_local sigjmp_buf* g_guard;
+thread_local int g_guardSignal;
+
+void onFault(int sig) {
+    if (!g_guard) {
+        signal(sig, SIG_DFL);
+        raise(sig);
+        return;
+    }
+    g_guardSignal = sig;
+    siglongjmp(*g_guard, 1);
+}
+
+bool runGuarded(uintptr_t, pengvin_guarded_fn fn, uintptr_t arg, uint32_t* outSignal, uintptr_t*) {
+    static const bool installed = [] {
+        struct sigaction sa{};
+        sa.sa_handler = onFault;
+        sa.sa_flags = SA_NODEFER;
+        for (const int s : {SIGSEGV, SIGBUS, SIGILL, SIGFPE}) sigaction(s, &sa, nullptr);
+        return true;
+    }();
+    (void)installed;
+    sigjmp_buf here;
+    sigjmp_buf* const outer = g_guard;
+    if (sigsetjmp(here, 1)) {
+        g_guard = outer;
+        if (outSignal) *outSignal = static_cast<uint32_t>(g_guardSignal);
+        return false;
+    }
+    g_guard = &here;
     fn(arg);
+    g_guard = outer;
     return true;
 }
 

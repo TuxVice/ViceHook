@@ -9,6 +9,7 @@
 #include <dlfcn.h>
 #include <unistd.h>
 
+#include <csignal>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -31,6 +32,16 @@ void* sym(const char* name) {
 
 // the export called by its own type, unevaluated, so the test links against nothing of the library's
 #define VH(name) reinterpret_cast<decltype(&name)>(sym(#name))
+
+// an address nothing is mapped at, kept from the optimiser
+volatile int* volatile g_bad = reinterpret_cast<volatile int*>(uintptr_t{0x10});
+
+/** a guarded call's own guard around a fault, and what came back */
+struct Nest {
+    BOOL inner = TRUE;
+    int signal = 0;
+    bool after = false;
+};
 
 std::string g_lastFrame;
 int g_events;
@@ -151,6 +162,23 @@ int main(int argc, char** argv) {
     CHECK(VH(getHookVersion)() == 0x002600);
     char why[64];
     CHECK(VH(catalogGetError)(why, sizeof(why)) > 0);
+
+    // faults (linux only): one is caught, with its signal, and guards nest
+    int ran = 0, sig = -1;
+    CHECK(VH(faultGuard)([](void* p) { *static_cast<int*>(p) = 1; }, &ran, &sig) && ran == 1 && sig == 0);
+    CHECK(!VH(faultGuard)([](void*) { *g_bad = 1; }, nullptr, &sig) && sig == SIGSEGV);
+    Nest nest;
+    CHECK(VH(faultGuard)(
+        [](void* p) {
+            auto* n = static_cast<Nest*>(p);
+            n->inner = VH(faultGuard)([](void*) { (void)*g_bad; }, nullptr, &n->signal);
+            n->after = true;
+        },
+        &nest, nullptr));
+    CHECK(!nest.inner && nest.signal == SIGSEGV && nest.after);
+    CHECK(g_lastFrame.find("\"guard\":1") != std::string::npos);
+
+    CHECK(VH(getHookFeature)("faultGuard") == 1);
 
     // settings through the plugin's own ini
     CHECK(VH(setHookKey)(VH_KEY_RELOAD, 0x75));

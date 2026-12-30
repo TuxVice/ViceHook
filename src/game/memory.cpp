@@ -1,6 +1,7 @@
 // The game's memory and code for advanced plugins: memRead, memWrite, hookInstall, hookRemove, getGameBase and
 // getGameImage. PengVIn answers what can be read or written (its regions table, as VirtualQuery would), and its detours
-// table hooks the game's functions, chained with every other mod's.
+// table hooks the game's functions, chained with every other mod's. Linux only: faultGuard (PengVIn's fault guard, for
+// __try).
 #include "core/vicehook.h"
 #include "host/host.h"
 
@@ -145,6 +146,15 @@ VH_API BOOL hookRemove(int id) {
     }
     const auto& d = vh::host::api->detours;
     return d.remove(d.ctx, h.handle) == PENGVIN_HOOK_OK ? TRUE : FALSE;
+}
+
+VH_API BOOL faultGuard(void (*fn)(void*), void* arg, int* signal) {
+    if (signal) *signal = 0;
+    if (!fn) return FALSE;
+    uint32_t sig = 0;
+    const bool ok = vh::host::guarded(fn, arg, &sig);
+    if (signal) *signal = static_cast<int>(sig);
+    return ok ? TRUE : FALSE;
 }
 
 VH_API void* getGameBase() { return reinterpret_cast<void*>(vh::host::gameBase()); }

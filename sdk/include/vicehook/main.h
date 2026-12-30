@@ -1949,4 +1949,22 @@ static inline HMODULE vhThisModule(void) {
     Dl_info info;
     return dladdr(&here, &info) ? info.dli_fbase : (HMODULE)0;
 }
+
+// ---- Linux only: faults ----------------------------------------------------
+// What a Windows plugin does with __try / __except. getHookFeature knows it; a plugin that also builds for Windows
+// looks it up with dlsym.
+//
+// faultGuard runs FN(ARG) under PengVIn's fault guard: TRUE when it ran to its end, FALSE when it faulted (a bad
+// read or write, an illegal instruction, a division by zero), with the signal in SIGNAL (may be null). As with __try,
+// a fault leaves FN where it was, so nothing in it may need a destructor. Guards nest. Any thread.
+VH_API BOOL faultGuard(void (*fn)(void*), void* arg, int* signal);
+
+#ifdef __cplusplus
+// faultGuard for a lambda: vhGuard([&] { ... }), TRUE when it ran to its end. The same rule: nothing in it may need a
+// destructor.
+template <typename F>
+static inline BOOL vhGuard(const F& f, int* signal = nullptr) {
+    return faultGuard([](void* p) { (*static_cast<const F*>(p))(); }, const_cast<F*>(&f), signal);
+}
+#endif
 #endif
