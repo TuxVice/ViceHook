@@ -196,6 +196,11 @@ int main(int argc, char** argv) {
     CHECK(VH(codeFree)(code) && !VH(codeFree)(code));
     CHECK(VH(getHookFeature)("faultGuard") == 1 && VH(getHookFeature)("codeWrite") == 1);
 
+    // the window as the overlay last drew on it, and no game tls on the test's thread (linux only)
+    int width = 0, height = 0;
+    CHECK(VH(getWindowSize)(&width, &height) && width == 1920 && height == 1080);
+    CHECK(VH(getGameTls)() == nullptr);
+
     // settings through the plugin's own ini
     CHECK(VH(setHookKey)(VH_KEY_RELOAD, 0x75));
     CHECK(VH(getHookKey)(VH_KEY_RELOAD) == 0x75);

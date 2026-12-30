@@ -707,3 +707,11 @@ VH_API void drawGradient(float x, float y, float w, float h, uint32_t from, uint
 }
 
 VH_API BOOL gameInView() { return vh::host::api->input.window_focused() ? TRUE : FALSE; }
+
+VH_API BOOL getWindowSize(int* width, int* height) {
+    float w = 0, h = 0;
+    const bool known = overlaySize(&w, &h);
+    if (width) *width = known ? static_cast<int>(w) : 0;
+    if (height) *height = known ? static_cast<int>(h) : 0;
+    return known ? TRUE : FALSE;
+}

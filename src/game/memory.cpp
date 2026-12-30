@@ -1,7 +1,8 @@
 // The game's memory and code for advanced plugins: memRead, memWrite, hookInstall, hookRemove, getGameBase and
 // getGameImage. PengVIn answers what can be read or written (its regions table, as VirtualQuery would), and its detours
 // table hooks the game's functions, chained with every other mod's. Linux only: faultGuard (PengVIn's fault guard, for
-// __try), and codeAlloc, codeProtect, codeFree and codeWrite (PengVIn's code table, for VirtualAlloc and VirtualProtect).
+// __try), codeAlloc, codeProtect, codeFree and codeWrite (PengVIn's code table, for VirtualAlloc and VirtualProtect), and
+// getGameTls (the game's TLS block, for gs:[0x58]).
 #include "core/vicehook.h"
 #include "host/host.h"
 
@@ -205,6 +206,8 @@ VH_API BOOL codeWrite(void* address, const void* bytes, size_t size, const void*
                                      : "not in the game's image or a codeAlloc block");
     return FALSE;
 }
+
+VH_API void* getGameTls() { return reinterpret_cast<void*>(vh::host::tlsBlock()); }
 
 VH_API void* getGameBase() { return reinterpret_cast<void*>(vh::host::gameBase()); }
 

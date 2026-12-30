@@ -1971,6 +1971,13 @@ VH_API BOOL codeFree(void* address);
 // nothing is written. FALSE when nothing was written: ViceHook.log says why. Any thread.
 VH_API BOOL codeWrite(void* address, const void* bytes, size_t size, const void* expected);
 
+// ---- Linux only: the game's window and threads -----------------------------
+// getWindowSize gives the game window's size in pixels, as the overlay last drew on it: FALSE, and 0 x 0, before the
+// first frame. Its focus is gameInView. getGameTls gives the game's static TLS block of this thread, what gs:[0x58]
+// holds on Windows (__readgsqword(0x58)), or null on a thread that isn't the game's. Any thread.
+VH_API BOOL getWindowSize(int* width, int* height);
+VH_API void* getGameTls();
+
 #ifdef __cplusplus
 // faultGuard for a lambda: vhGuard([&] { ... }), TRUE when it ran to its end. The same rule: nothing in it may need a
 // destructor.
