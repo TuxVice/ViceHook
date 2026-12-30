@@ -1970,6 +1970,23 @@ VH_API BOOL codeFree(void* address);
 // stopped, so none runs half-written code. With EXPECTED (may be null) the SIZE bytes there must be those first, else
 // nothing is written. FALSE when nothing was written: ViceHook.log says why. Any thread.
 VH_API BOOL codeWrite(void* address, const void* bytes, size_t size, const void* expected);
+// memRegion answers as VirtualQuery does, from PengVIn's table of the process's memory: the run of pages from the one
+// holding ADDRESS that are alike in state, protection and type, laid out as MEMORY_BASIC_INFORMATION. State is
+// MEM_COMMIT (0x1000), MEM_RESERVE (0x2000) or MEM_FREE (0x10000), protect a PAGE_* value (0 unless committed), type
+// MEM_PRIVATE (0x20000), MEM_MAPPED (0x40000) or MEM_IMAGE (0x1000000), 0 when free. FALSE, and OUT left alone, for a
+// null OUT or an address past user space. Any thread.
+typedef struct VhRegion {
+    void* base;
+    void* allocationBase;
+    DWORD allocationProtect;
+    WORD partitionId;
+    size_t regionSize;
+    DWORD state;
+    DWORD protect;
+    DWORD type;
+} VhRegion;
+VH_STATIC_ASSERT(sizeof(VhRegion) == 48, "VhRegion is laid out as MEMORY_BASIC_INFORMATION");
+VH_API BOOL memRegion(const void* address, VhRegion* out);
 
 // ---- Linux only: the game's window and threads -----------------------------
 // getWindowSize gives the game window's size in pixels, as the overlay last drew on it: FALSE, and 0 x 0, before the

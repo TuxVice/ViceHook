@@ -1,8 +1,8 @@
 // The game's memory and code for advanced plugins: memRead, memWrite, hookInstall, hookRemove, getGameBase and
 // getGameImage. PengVIn answers what can be read or written (its regions table, as VirtualQuery would), and its detours
 // table hooks the game's functions, chained with every other mod's. Linux only: faultGuard (PengVIn's fault guard, for
-// __try), codeAlloc, codeProtect, codeFree and codeWrite (PengVIn's code table, for VirtualAlloc and VirtualProtect), and
-// getGameTls (the game's TLS block, for gs:[0x58]).
+// __try), codeAlloc, codeProtect, codeFree and codeWrite (PengVIn's code table, for VirtualAlloc and VirtualProtect),
+// memRegion (its regions table, for VirtualQuery) and getGameTls (the game's TLS block, for gs:[0x58]).
 #include "core/vicehook.h"
 #include "host/host.h"
 
@@ -205,6 +205,23 @@ VH_API BOOL codeWrite(void* address, const void* bytes, size_t size, const void*
           : e == PENGVIN_CODE_FAILED ? "the protection change was refused"
                                      : "not in the game's image or a codeAlloc block");
     return FALSE;
+}
+
+VH_API BOOL memRegion(const void* address, VhRegion* out) {
+    if (!out) return FALSE;
+    const auto& r = vh::host::api->regions;
+    pengvin_memory_region_t mi{};
+    mi.size = sizeof(mi);
+    if (!r.query(r.ctx, reinterpret_cast<uintptr_t>(address), &mi)) return FALSE;
+    *out = VhRegion{};
+    out->base = reinterpret_cast<void*>(mi.base);
+    out->allocationBase = reinterpret_cast<void*>(mi.allocation_base);
+    out->allocationProtect = mi.allocation_protect;
+    out->regionSize = static_cast<size_t>(mi.region_size);
+    out->state = mi.state;
+    out->protect = mi.protect;
+    out->type = mi.kind;
+    return TRUE;
 }
 
 VH_API void* getGameTls() { return reinterpret_cast<void*>(vh::host::tlsBlock()); }

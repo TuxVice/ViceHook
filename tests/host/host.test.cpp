@@ -196,6 +196,14 @@ int main(int argc, char** argv) {
     CHECK(VH(codeFree)(code) && !VH(codeFree)(code));
     CHECK(VH(getHookFeature)("faultGuard") == 1 && VH(getHookFeature)("codeWrite") == 1);
 
+    // the host's regions table as VirtualQuery gives it (linux only): all of the fake host's memory is read-write data
+    VhRegion region{};
+    CHECK(VH(memRegion)(&ran, &region));
+    CHECK(region.base == reinterpret_cast<void*>(reinterpret_cast<uintptr_t>(&ran) & ~uintptr_t{0xFFF}));
+    CHECK(region.allocationBase == region.base && region.regionSize == size_t{1} << 30);
+    CHECK(region.state == 0x1000 && region.protect == 0x04 && region.type == 0x20000);
+    CHECK(!VH(memRegion)(&ran, nullptr));
+
     // the window as the overlay last drew on it, and no game tls on the test's thread (linux only)
     int width = 0, height = 0;
     CHECK(VH(getWindowSize)(&width, &height) && width == 1920 && height == 1080);
