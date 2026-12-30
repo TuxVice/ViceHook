@@ -88,6 +88,7 @@ target_link_options(ViceHook PRIVATE -Wl,-z,defs -Wl,-z,now -Wl,-z,relro)
 # only the SDK's exports and PengVIn's entry are seen, not the standard library's templates: a version script made
 # from main.h's VH_API lines
 file(STRINGS sdk/include/vicehook/main.h VH_API_LINES REGEX "^VH_API ")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS sdk/include/vicehook/main.h)
 set(VH_EXPORTS "pengvin_mod_entry;")
 foreach(line IN LISTS VH_API_LINES)
   string(REGEX REPLACE "\\(.*" "" head "${line}")
