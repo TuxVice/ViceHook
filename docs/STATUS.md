@@ -3,7 +3,7 @@
 ViceHook for Linux follows ViceHook 0.38.0's SDK (`sdk/include/vicehook/main.h`): every one of its 358 exports is in
 `libViceHook.so`, so a plugin built against the SDK always loads. 140 of them work; the other 218 are stubs for
 now. `getHookFeature("name")` tells a plugin which is which at run time: 1 works, 0 doesn't here, -1 no such export.
-Five more exports are Linux only (see below).
+Seven more exports are Linux only (see below).
 
 ## What works
 
@@ -23,6 +23,7 @@ Five more exports are Linux only (see below).
 | Vehicle parts and paint, build 1.0.2.1 | `getVehicleParts`, `addVehiclePart`, `removeVehiclePart`, `paintNearest`, `vehiclePaintNearest` |
 | Memory and code | `memRead`, `memWrite`, `hookInstall`, `hookRemove`, `patternFind`, `getPatterns`, `getGameBase`, `getGameImage` |
 | Linux only: faults and the game's code | `faultGuard`, `codeAlloc`, `codeProtect`, `codeFree`, `codeWrite` |
+| Linux only: the game's window and threads | `getWindowSize`, `getGameTls` |
 | About ViceHook | `getHookVersion`, `getHookBuild`, `getHookFeature`, `getGameVersion`, `getGameBuildName`, `gameStoryKnown`, `getLogPath`, `getLayerName`, `logLine`, `setPerfLog` |
 
 ## What differs from Windows
@@ -32,7 +33,8 @@ Five more exports are Linux only (see below).
 - **Faults and the game's code**: a Windows plugin uses `__try` / `__except`, `VirtualAlloc` and `VirtualProtect`
   around the game. Here, `faultGuard` (or `vhGuard` for a lambda) runs code under PengVIn's fault guard. `codeAlloc`
   gives pages within jump reach of the game's code, and `codeWrite` writes into the game's code with its other
-  threads stopped. These are Linux only, so a plugin that also builds for Windows looks them up with `dlsym`.
+  threads stopped. `getWindowSize` gives the window's size in pixels, and `getGameTls` what `__readgsqword(0x58)`
+  reads on Windows. These are Linux only, so a plugin that also builds for Windows looks them up with `dlsym`.
 - **Hooks**: the game's code is Win64 code, so a detour given to `hookInstall` and the original it calls are declared
   `__attribute__((ms_abi))`. Hooks go through PengVIn's detours, chained with every other mod's.
 - **Text** is drawn with the Noto fonts in `fonts/` (Noto Sans SemiBold, ExtraCondensed Black, Condensed Bold,
