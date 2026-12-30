@@ -60,7 +60,21 @@ int main() {
     CHECK(ts == stamp);
     CHECK(secs.size() == 2 && secs[0].code && !secs[1].code && secs[0].rva == 0x1000 && secs[0].size == 0x5000);
     CHECK(std::strcmp(secs[0].name, ".text") == 0);
+
+    // its data directories: the function table is the fourth
+    uint32_t rva = 0, size = 0;
+    CHECK(!peDirectory(pe.data(), pe.size(), kPeExceptions, &rva, &size));  // no directories counted yet
+    const uint32_t dirs = 16, pdata = 0x6000, pdataSize = 0x180;
+    std::memcpy(&pe[nt + 4 + 20 + 108], &dirs, 4);
+    std::memcpy(&pe[nt + 4 + 20 + 112 + 3 * 8], &pdata, 4);
+    std::memcpy(&pe[nt + 4 + 20 + 112 + 3 * 8 + 4], &pdataSize, 4);
+    CHECK(peDirectory(pe.data(), pe.size(), kPeExceptions, &rva, &size) && rva == pdata && size == pdataSize);
+    CHECK(!peDirectory(pe.data(), pe.size(), 0, &rva, &size) && rva == 0);  // the export directory is empty
+    CHECK(!peDirectory(pe.data(), pe.size(), 16, &rva, &size));
+    CHECK(!peDirectory(pe.data(), 0x100, kPeExceptions, &rva, &size));  // cut off before the directories
+
     pe[0] = 'X';
     CHECK(peSections(pe.data(), pe.size()).empty());
+    CHECK(!peDirectory(pe.data(), pe.size(), kPeExceptions, &rva, &size));
     RESULT();
 }

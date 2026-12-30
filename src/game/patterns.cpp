@@ -103,4 +103,18 @@ std::vector<Section> peSections(const uint8_t* headers, size_t len, uint32_t* ti
     return out;
 }
 
+bool peDirectory(const uint8_t* headers, size_t len, int index, uint32_t* rva, uint32_t* size) {
+    *rva = *size = 0;
+    if (!headers || len < 0x40 || headers[0] != 'M' || headers[1] != 'Z' || index < 0) return false;
+    const uint32_t nt = at<uint32_t>(headers + 0x3C);
+    if (nt > len - 0x18 || std::memcmp(headers + nt, "PE\0\0", 4) != 0) return false;
+    const size_t opt = nt + 4 + 20;
+    if (opt + 112 > len || at<uint16_t>(headers + opt) != 0x20B) return false;  // PE32+ only
+    if (static_cast<uint32_t>(index) >= at<uint32_t>(headers + opt + 108)) return false;  // NumberOfRvaAndSizes
+    const size_t dir = opt + 112 + static_cast<size_t>(index) * 8;
+    if (dir + 8 > len) return false;
+    *rva = at<uint32_t>(headers + dir), *size = at<uint32_t>(headers + dir + 4);
+    return *rva && *size;
+}
+
 }  // namespace vh::patterns

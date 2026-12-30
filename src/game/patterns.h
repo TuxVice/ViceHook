@@ -67,4 +67,20 @@ struct Section {
  */
 std::vector<Section> peSections(const uint8_t* headers, size_t len, uint32_t* timestamp = nullptr);
 
+/** the exception directory: the function table, .pdata */
+constexpr int kPeExceptions = 3;
+
+/**
+ * one of a PE32+ image's data directories, from its first page
+ *
+ * @param headers the image's first bytes
+ * @param len how many there are
+ * @param index which directory (kPeExceptions)
+ * @param rva where it is
+ * @param size how big it is
+ *
+ * @returns {bool} false when it isn't a PE32+ image or has no such directory
+ */
+bool peDirectory(const uint8_t* headers, size_t len, int index, uint32_t* rva, uint32_t* size);
+
 }  // namespace vh::patterns
