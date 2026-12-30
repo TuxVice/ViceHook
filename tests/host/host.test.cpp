@@ -209,6 +209,23 @@ int main(int argc, char** argv) {
     CHECK(VH(getWindowSize)(&width, &height) && width == 1920 && height == 1080);
     CHECK(VH(getGameTls)() == nullptr);
 
+    // switched off in ViceHook.ini: listed, not loaded, and back once it's out of the list
+    const std::string ini = dir + "/ViceHook.ini";
+    std::ofstream(ini) << "[plugins]\noff = Other.so, testplugin\n";
+    usleep(600 * 1000);  // the ini is looked at again every half second
+    VH(pluginsReload)();
+    for (int i = 0; i < 4; i++) fake::tick(cb);
+    CHECK(VH(getPluginCount)() == 2);
+    CHECK(VH(getPluginInfo)(0, name, sizeof(name), &error) > 0 && error == VH_PLUGIN_OFF);
+    CHECK(VH(getPluginNeeds)(0, needs, sizeof(needs)) > 0 && std::strstr(needs, "[plugins] off"));
+    CHECK(fake::fibersAlive() == 0);
+    std::ofstream(ini) << "[plugins]\noff =\n";
+    usleep(600 * 1000);
+    VH(pluginsReload)();
+    for (int i = 0; i < 4; i++) fake::tick(cb);
+    CHECK(VH(getPluginInfo)(0, name, sizeof(name), &error) > 0 && error == 0);
+    CHECK(fake::fibersAlive() == 1);
+
     // settings through the plugin's own ini
     CHECK(VH(setHookKey)(VH_KEY_RELOAD, 0x75));
     CHECK(VH(getHookKey)(VH_KEY_RELOAD) == 0x75);

@@ -1995,6 +1995,12 @@ VH_API BOOL memRegion(const void* address, VhRegion* out);
 VH_API BOOL getWindowSize(int* width, int* height);
 VH_API void* getGameTls();
 
+// ---- Linux only: plugins the player switched off -----------------------------
+// ERROR (getPluginInfo) for a plugin ViceHook.ini switches off: [plugins] off = Foo.so, Bar (file names, with or
+// without .so, in any case). It isn't loaded until it is taken out of the list and plugins load again (the reload key
+// or the next start). getPluginNeeds says so.
+#define VH_PLUGIN_OFF 0x20564805u
+
 #ifdef __cplusplus
 // faultGuard for a lambda: vhGuard([&] { ... }), TRUE when it ran to its end. The same rule: nothing in it may need a
 // destructor.

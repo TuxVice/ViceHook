@@ -20,6 +20,7 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <string_view>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -66,8 +67,29 @@ HMODULE baseOf(void* handle) {
     return dladdr(reinterpret_cast<void*>(lm->l_ld), &info) ? info.dli_fbase : reinterpret_cast<HMODULE>(lm->l_addr);
 }
 
+/** whether the player switched a plugin off: ViceHook.ini [plugins] off, file names with or without .so */
+bool switchedOff(const std::string& file) {
+    const auto list = vh::config::get(vh::config::hookIni(), "plugins", "off");
+    if (!list) return false;
+    const std::string name = vh::lower(file), stem = name.substr(0, name.rfind('.'));
+    for (size_t at = 0; at <= list->size();) {
+        size_t comma = list->find(',', at);
+        if (comma == std::string::npos) comma = list->size();
+        const std::string item = vh::lower(vh::trim(std::string_view(*list).substr(at, comma - at)));
+        if (!item.empty() && (item == name || item == stem)) return true;
+        at = comma + 1;
+    }
+    return false;
+}
+
 /** load one plugin; its record says how it went */
 void load(Plugin& p) {
+    if (switchedOff(p.file)) {
+        p.error = VH_PLUGIN_OFF;
+        p.needs = "it is switched off in ViceHook.ini ([plugins] off): take it out of that list and press the reload key to load it";
+        vhLog("plugin %s: off (ViceHook.ini [plugins] off)", p.file.c_str());
+        return;
+    }
     const std::string path = vh::paths::plugins() + "/" + p.file;
     bool pe = false;
     if (!isElf(path, &pe)) {
