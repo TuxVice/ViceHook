@@ -9,6 +9,15 @@ the mouse, send and receive events, and add pages to a menu.
 Put each plugin's `.so` in the `plugins` folder beside this README. ViceHook loads them in name order when the game
 starts. Press **Insert** in game to reload every plugin after you change one.
 
+To switch a plugin off without removing it, list it in `ViceHook.ini` and press **Insert**:
+
+```ini
+[plugins]
+off = ViceMenu.so, Other.so
+```
+
+Take it out of the list and press **Insert** again to turn it back on.
+
 Windows plugins (`.asi` and `.dll`) don't load here: they need a Linux build made with ViceHook's Linux SDK.
 ViceHook.log names any it skipped.
 
@@ -21,7 +30,7 @@ ViceHook.log names any it skipped.
 | `fonts/` | The overlay's fonts (Noto, SIL Open Font License) |
 | `examples/Hello.so` | A small example plugin; copy it into `plugins/` to try it |
 | `ViceHook.log` | What ViceHook did this run, and why a plugin didn't load |
-| `ViceHook.ini` | ViceHook's settings: `[keys] reload_key` |
+| `ViceHook.ini` | ViceHook's settings: `[keys] reload_key`, `[plugins] off` |
 
 ## What works
 

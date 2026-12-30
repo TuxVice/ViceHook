@@ -30,6 +30,7 @@ Eight more exports are Linux only (see below).
 
 - **Plugins** are `.so` files built with this SDK. A plugin's `HMODULE` is its load address (`vhThisModule()`), and
   `ViceHookOnLoad` takes the place of `DllMain`. `.asi` and `.dll` files are listed with error 193 and not loaded.
+  A plugin named in `ViceHook.ini` under `[plugins] off` is listed with `VH_PLUGIN_OFF` (Linux only) and not loaded.
 - **Faults and the game's code**: a Windows plugin uses `__try` / `__except`, `VirtualQuery`, `VirtualAlloc` and
   `VirtualProtect` around the game. Here, `faultGuard` (or `vhGuard` for a lambda) runs code under PengVIn's fault
   guard, and `memRegion` answers what `VirtualQuery` would, from PengVIn's table of the process's memory. `codeAlloc`
