@@ -7,6 +7,7 @@
 // removes only records marked "alone" (+0x19 = 1): presets and plain parts. For the parts a preset stands for, the
 // records concerned are marked alone for that one call, under the natives' lock, and put back after.
 #include "core/vicehook.h"
+#include "game/paint.h"
 #include "host/host.h"
 #include "natives/handlers.h"
 
@@ -207,4 +208,15 @@ VH_API BOOL addVehiclePart(Vehicle vehicle, uint32_t part) {
 VH_API BOOL removeVehiclePart(Vehicle vehicle, uint32_t part) {
     if (!callable(vehicle)) return FALSE;
     return locked([&] { return removePart(vehicle, part) ? 1 : 0; }, 0) ? TRUE : FALSE;
+}
+
+VH_API BOOL paintNearest(int slot, uint32_t rgb, uint32_t* part, uint32_t* colour, float* distance) {
+    return vh::paint::nearest(slot, rgb, part, colour, distance) ? TRUE : FALSE;
+}
+
+VH_API BOOL vehiclePaintNearest(Vehicle vehicle, int slot, uint32_t rgb, uint32_t* part, uint32_t* colour, float* distance) {
+    uint32_t p = 0;
+    if (!vh::paint::nearest(slot, rgb, &p, colour, distance)) return FALSE;
+    if (part) *part = p;
+    return addVehiclePart(vehicle, p);
 }

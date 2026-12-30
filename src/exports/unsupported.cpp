@@ -128,7 +128,6 @@ constexpr const char* kNames[] = {
     "outfitApply",
     "outfitRelease",
     "outfitSave",
-    "paintNearest",
     "pauseRowAdd",
     "pauseRowInfo",
     "pauseRowPass",
@@ -228,7 +227,6 @@ constexpr const char* kNames[] = {
     "vehicleHandlingReset",
     "vehicleHandlingSet",
     "vehicleModFits",
-    "vehiclePaintNearest",
     "vehiclePartValue",
     "vehiclePedal",
     "vehiclePlateGet",
@@ -748,11 +746,6 @@ VH_API int pedsDressed(Ped*, int) {
 
 // ---- vehicles: parts, paint, handling, plates, wheels and pedals ------------------------------------------------------
 
-VH_API BOOL paintNearest(int, uint32_t, uint32_t*, uint32_t*, float*) {
-    unsupported("paintNearest");
-    return FALSE;
-}
-
 VH_API BOOL vehicleHandlingGet(Vehicle, uint32_t, float*) {
     unsupported("vehicleHandlingGet");
     return FALSE;
@@ -770,11 +763,6 @@ VH_API BOOL vehicleHandlingSet(Vehicle, uint32_t, float) {
 VH_API int vehicleModFits(Vehicle, uint32_t) {
     unsupported("vehicleModFits");
     return -1;
-}
-
-VH_API BOOL vehiclePaintNearest(Vehicle, int, uint32_t, uint32_t*, uint32_t*, float*) {
-    unsupported("vehiclePaintNearest");
-    return FALSE;
 }
 
 VH_API BOOL vehiclePartValue(uint32_t, uint32_t, float*) {

@@ -49,6 +49,7 @@ add_library(vhcore STATIC
   src/overlay/images.cpp
   src/game/patterns.cpp
   src/game/handlers.cpp
+  src/game/paint.cpp
   src/third_party.cpp)
 target_include_directories(vhcore PUBLIC src sdk/include third_party ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_compile_options(vhcore PRIVATE ${VH_WARNINGS} ${VH_FLAGS})
@@ -101,7 +102,7 @@ set_property(TARGET ViceHook APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_BINARY
 option(VICEHOOK_TESTS "build the offline tests" ON)
 if(VICEHOOK_TESTS)
   enable_testing()
-  foreach(test core/ini core/strings overlay/drawlist overlay/fonts overlay/polygon overlay/images game/patterns game/handlers)
+  foreach(test core/ini core/strings overlay/drawlist overlay/fonts overlay/polygon overlay/images game/patterns game/handlers game/paint)
     string(REPLACE "/" "_" name ${test})
     add_executable(test_${name} tests/${test}.test.cpp)
     target_link_libraries(test_${name} PRIVATE vhcore)
