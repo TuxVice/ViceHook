@@ -30,7 +30,9 @@ now. `getHookFeature("name")` tells a plugin which is which at run time: 1 works
   `__attribute__((ms_abi))`. Hooks go through PengVIn's detours, chained with every other mod's.
 - **Text** is drawn with the Noto fonts in `fonts/` (Noto Sans SemiBold, ExtraCondensed Black, Condensed Bold,
   SemiCondensed SemiBold, Light, and Noto Serif) in place of Segoe UI, Impact, Bahnschrift and Georgia. `createFont`
-  takes a font file, or a family installed in the usual Linux font folders.
+  takes a font file, or a family installed in the usual Linux font folders. A Windows family (Segoe UI, Impact,
+  Bahnschrift and its cuts, Georgia, and kin such as Arial, Arial Black, Arial Narrow and Times New Roman) is always
+  the bundled face that stands in for it, chosen by its weight, so text looks the same on every machine.
 - **Masks** clip to the box their grid lets through, with no soft edges. **`drawBlur`** draws its tint alone. A text
   style's **shadow** is not softened. **`drawImagePartSdf`** draws the part tinted, with no distance field shader.
   **`drawGameText`** draws in the style's own font, as the game's fonts aren't there. A polygon whose edges cross is

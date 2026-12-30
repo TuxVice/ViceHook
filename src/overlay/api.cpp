@@ -119,6 +119,36 @@ std::string squash(std::string_view s) {
     return out;
 }
 
+/**
+ * the bundled face that stands in for a windows family, as the bundled fonts 0 to 5 stand in for drawTextFont's
+ *
+ * @param family the family's name, any case and spacing
+ * @param weight 1 to 999
+ *
+ * @returns {int} the bundled font's number, -1 for a family that isn't windows'
+ */
+int bundledFor(const std::string& family, int weight) {
+    enum { kSans = 0, kBlack = 1, kCondensed = 2, kSemiCondensed = 3, kLight = 4, kSerif = 5 };
+    const std::string f = squash(family);
+    // the names that say their own cut first: "segoe ui light" is light whatever weight is asked
+    static const std::pair<const char*, int> kCuts[] = {
+        {"bahnschriftsemiboldsemiconden", kSemiCondensed}, {"bahnschriftsemicondensed", kSemiCondensed},
+        {"bahnschriftcondensed", kCondensed}, {"bahnschriftlight", kLight}, {"segoeuilight", kLight},
+        {"segoeuisemilight", kLight}, {"segoeuiblack", kBlack}, {"arialblack", kBlack}, {"arialnarrow", kSemiCondensed},
+        {"impact", kBlack}};
+    for (const auto& [name, font] : kCuts)
+        if (f == name) return font;
+    static const char* const kSansFamilies[] = {"segoeui", "segoeuisemibold", "segoeuibold", "arial", "calibri",
+                                                "tahoma", "verdana", "microsoftsansserif", "trebuchetms"};
+    static const char* const kSerifFamilies[] = {"georgia", "timesnewroman", "cambria", "palatinolinotype"};
+    for (const char* name : kSerifFamilies)
+        if (f == name) return kSerif;
+    for (const char* name : kSansFamilies)
+        if (f == name) return weight <= 350 ? kLight : weight >= 850 ? kBlack : kSans;
+    if (f == "bahnschrift") return weight <= 350 ? kLight : weight <= 600 ? kSemiCondensed : kCondensed;
+    return -1;
+}
+
 /** the installed file and face nearest to a family, weight and italic; "" for none */
 std::string findFamily(const std::string& family, int weight, bool italic, int* face) {
     static const std::vector<std::string> files = systemFontFiles();
@@ -558,6 +588,9 @@ VH_API int createFont(const char* utf8PathOrFamily, int weight, BOOL italic) {
     int face = 0;
     if (file) {
         path = vh::paths::resolve(what);
+    } else if (const int bundled = bundledFor(what, weight ? weight : 400); bundled >= 0) {
+        // a windows family: its bundled stand-in, whatever is installed, so text looks the same on every machine
+        path = vh::paths::fonts() + "/" + kBundled[bundled];
     } else {
         path = findFamily(what, weight ? weight : 400, italic != FALSE, &face);
         if (path.empty()) return vhLog("createFont: no installed font of the family \"%s\"", what.c_str()), -1;

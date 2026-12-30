@@ -262,6 +262,8 @@ VH_API void releaseTexture(int texture);
 // weight and italic; or -1: no such file or family, not a TrueType or OpenType font, or 64 fonts made already
 // (ViceHook.log says which). A file's font is this process's alone; nothing is installed. Where the overlay draws in
 // software (Wine) the text is GDI's, as for the other fonts.
+// Linux: a family is one in the usual Linux font folders, except a Windows family (Segoe UI, Impact, Bahnschrift,
+// Georgia, Arial, Times New Roman and the like), which is always the bundled Noto face that stands in for it.
 VH_API int createFont(const char* utf8PathOrFamily, int weight, BOOL italic);
 // getTextWidth in drawTextFont's font FONT (0 to 5, or a number from createFont; any other draws and measures as 0).
 VH_API float getTextWidthFont(const char* utf8, float size, int font);

@@ -125,6 +125,13 @@ int main(int argc, char** argv) {
     CHECK(VH(getTextWidth)("Test plugin", 0.03f) > 0);
     CHECK(VH(getTextHeight)("a\nb", 0.03f, 0) > 0.06f);
 
+    // windows families are the bundled faces, whatever is installed: the same number for the same family and weight
+    const int segoe = VH(createFont)("Segoe UI", 700, FALSE);
+    CHECK(segoe >= 64 && VH(createFont)("segoe ui", 700, FALSE) == segoe);
+    CHECK(VH(createFont)("Georgia", 400, FALSE) >= 64 && VH(createFont)("Bahnschrift Light", 0, FALSE) >= 64);
+    CHECK(VH(createFont)("Impact", 400, TRUE) >= 64 && VH(createFont)("Arial Black", 900, FALSE) >= 64);
+    CHECK(VH(getTextWidthFont)("Test plugin", 0.03f, segoe) > 0);
+
     // the reload key: eaten, and the plugin comes back with a new script
     CHECK(cb.on_key(cb.user, 0x2D, true, 0, 0));
     fake::tick(cb);
@@ -156,6 +163,7 @@ int main(int argc, char** argv) {
     CHECK(log.find("plugin TestPlugin.so loaded") != std::string::npos);
     CHECK(log.find("Windows.asi") != std::string::npos);
     CHECK(log.find("hudObjective: not in ViceHook for Linux yet") != std::string::npos);
+    CHECK(log.find("no installed font") == std::string::npos);
     CHECK(!fake::logged().empty());
 
     if (!vh::test::failures) fs::remove_all(dir);
