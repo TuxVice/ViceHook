@@ -1,7 +1,7 @@
 // The game's memory and code for advanced plugins: memRead, memWrite, hookInstall, hookRemove, getGameBase and
 // getGameImage. PengVIn answers what can be read or written (its regions table, as VirtualQuery would), and its detours
 // table hooks the game's functions, chained with every other mod's. Linux only: faultGuard (PengVIn's fault guard, for
-// __try).
+// __try), and codeAlloc, codeProtect, codeFree and codeWrite (PengVIn's code table, for VirtualAlloc and VirtualProtect).
 #include "core/vicehook.h"
 #include "host/host.h"
 
@@ -16,6 +16,9 @@ constexpr uint32_t kPageNoAccess = 0x01, kPageGuard = 0x100;
 constexpr uint32_t kReadable = 0x02 | 0x04 | 0x08 | 0x20 | 0x40 | 0x80;
 constexpr uint32_t kWritable = 0x04 | 0x08;  // data pages only: code is never written here
 constexpr size_t kMost = 64u << 20;
+constexpr uint32_t kPageReadWrite = 0x04, kPageExecuteRead = 0x20, kPageExecuteReadWrite = 0x40;
+constexpr size_t kCodeWriteMost = 4096;  // a jump, a stub, a table of them: never more than a page at once
+constexpr uint32_t kPatchAttempts = 50;
 
 /** every page of [p, p+n) is committed, not a guard page, and has one of WANT's protections */
 bool pagesAre(uintptr_t a, size_t n, uint32_t want) {
@@ -155,6 +158,52 @@ VH_API BOOL faultGuard(void (*fn)(void*), void* arg, int* signal) {
     const bool ok = vh::host::guarded(fn, arg, &sig);
     if (signal) *signal = static_cast<int>(sig);
     return ok ? TRUE : FALSE;
+}
+
+VH_API void* codeAlloc(size_t size, BOOL executable) {
+    if (size == 0 || size > kMost) return nullptr;
+    const auto& c = vh::host::api->code;
+    const uintptr_t p = c.near_alloc(c.ctx, size, executable ? kPageExecuteReadWrite : kPageReadWrite);
+    if (!p) vhLog("codeAlloc: no memory within reach of the game for %zu bytes", size);
+    return reinterpret_cast<void*>(p);
+}
+
+VH_API BOOL codeProtect(void* address, size_t size, DWORD access) {
+    if (!address || size == 0 ||
+        (access != kPageReadWrite && access != kPageExecuteRead && access != kPageExecuteReadWrite))
+        return FALSE;
+    const auto& c = vh::host::api->code;
+    return c.near_protect(c.ctx, reinterpret_cast<uintptr_t>(address), size, access) ? TRUE : FALSE;
+}
+
+VH_API BOOL codeFree(void* address) {
+    if (!address) return FALSE;
+    const auto& c = vh::host::api->code;
+    return c.near_free(c.ctx, reinterpret_cast<uintptr_t>(address)) ? TRUE : FALSE;
+}
+
+VH_API BOOL codeWrite(void* address, const void* bytes, size_t size, const void* expected) {
+    if (!address || !bytes || size == 0 || size > kCodeWriteMost) return FALSE;
+    // the host takes 64 bytes a patch: one call writes them all, with the game's threads stopped once
+    std::vector<pengvin_code_patch_t> patches;
+    for (size_t at = 0; at < size; at += PENGVIN_CODE_PATCH_MAX) {
+        pengvin_code_patch_t p{};
+        p.size = sizeof(p);
+        p.len = static_cast<uint32_t>(std::min<size_t>(PENGVIN_CODE_PATCH_MAX, size - at));
+        p.addr = reinterpret_cast<uintptr_t>(address) + at;
+        p.expected = expected ? static_cast<const uint8_t*>(expected) + at : nullptr;
+        p.bytes = static_cast<const uint8_t*>(bytes) + at;
+        patches.push_back(p);
+    }
+    const auto& c = vh::host::api->code;
+    const uint32_t e = c.patch_paused(c.ctx, patches.data(), patches.size(), kPatchAttempts);
+    if (e == PENGVIN_CODE_OK) return TRUE;
+    vhLog("codeWrite: %zu bytes at %p: %s", size, address,
+          e == PENGVIN_CODE_MISMATCH ? "the bytes there are not the ones expected"
+          : e == PENGVIN_CODE_BUSY   ? "the game's threads didn't stop in time"
+          : e == PENGVIN_CODE_FAILED ? "the protection change was refused"
+                                     : "not in the game's image or a codeAlloc block");
+    return FALSE;
 }
 
 VH_API void* getGameBase() { return reinterpret_cast<void*>(vh::host::gameBase()); }

@@ -1,5 +1,6 @@
 #include "support/fakehost.h"
 
+#include <sys/mman.h>
 #include <ucontext.h>
 
 #include <csetjmp>
@@ -137,6 +138,63 @@ bool runGuarded(uintptr_t, pengvin_guarded_fn fn, uintptr_t arg, uint32_t* outSi
     return true;
 }
 
+// ---- code near the title ------------------------------------------------------------------------------------------
+
+struct Block {
+    uintptr_t base;
+    size_t len;
+};
+std::vector<Block> g_blocks;
+
+int protOf(uint32_t access) {
+    return access == 0x40 ? PROT_READ | PROT_WRITE | PROT_EXEC : access == 0x20 ? PROT_READ | PROT_EXEC : PROT_READ | PROT_WRITE;
+}
+
+const Block* blockAt(uintptr_t a, size_t n) {
+    for (const Block& b : g_blocks)
+        if (a >= b.base && a + n <= b.base + b.len) return &b;
+    return nullptr;
+}
+
+uintptr_t nearAlloc(uintptr_t, size_t len, uint32_t access) {
+    len = (len + 0xFFF) & ~size_t{0xFFF};
+    void* p = mmap(nullptr, len, protOf(access), MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (p == MAP_FAILED) return 0;
+    g_blocks.push_back({reinterpret_cast<uintptr_t>(p), len});
+    return reinterpret_cast<uintptr_t>(p);
+}
+
+bool nearProtect(uintptr_t, uintptr_t addr, size_t len, uint32_t access) {
+    return blockAt(addr, len) && mprotect(reinterpret_cast<void*>(addr & ~uintptr_t{0xFFF}), len + (addr & 0xFFF), protOf(access)) == 0;
+}
+
+bool nearFree(uintptr_t, uintptr_t addr) {
+    for (auto it = g_blocks.begin(); it != g_blocks.end(); ++it)
+        if (it->base == addr) {
+            munmap(reinterpret_cast<void*>(it->base), it->len);
+            g_blocks.erase(it);
+            return true;
+        }
+    return false;
+}
+
+// only near blocks here, as the stand-in has no title image. every expected is checked before anything is written, and
+// a block written to stays writable
+uint32_t patchPaused(uintptr_t, const pengvin_code_patch_t* patches, size_t count, uint32_t) {
+    for (size_t i = 0; i < count; i++) {
+        const pengvin_code_patch_t& p = patches[i];
+        if (p.len == 0 || p.len > PENGVIN_CODE_PATCH_MAX || !blockAt(p.addr, p.len)) return PENGVIN_CODE_INVALID;
+        if (p.expected && memcmp(reinterpret_cast<const void*>(p.addr), p.expected, p.len) != 0) return PENGVIN_CODE_MISMATCH;
+    }
+    for (size_t i = 0; i < count; i++) {
+        const pengvin_code_patch_t& p = patches[i];
+        const Block* b = blockAt(p.addr, p.len);
+        mprotect(reinterpret_cast<void*>(b->base), b->len, PROT_READ | PROT_WRITE | PROT_EXEC);
+        memcpy(reinterpret_cast<void*>(p.addr), p.bytes, p.len);
+    }
+    return PENGVIN_CODE_OK;
+}
+
 bool regionQuery(uintptr_t, uintptr_t addr, pengvin_memory_region_t* out) {
     // all memory is plain read-write data here
     out->owner = PENGVIN_REGION_OWNER_HOST;
@@ -224,6 +282,10 @@ const pengvin_host_api_t* host(const std::string& modDir) {
     a.memory.is_readable = memReadable;
     a.memory.title_tls_block = tlsBlock;
     a.memory_ext.run_guarded = runGuarded;
+    a.code.near_alloc = nearAlloc;
+    a.code.near_protect = nearProtect;
+    a.code.near_free = nearFree;
+    a.code.patch_paused = patchPaused;
     a.regions.query = regionQuery;
     a.fibers.spawn = fiberSpawn;
     a.fibers.cancel = fiberCancel;

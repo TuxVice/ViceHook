@@ -16,6 +16,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -178,7 +179,22 @@ int main(int argc, char** argv) {
     CHECK(!nest.inner && nest.signal == SIGSEGV && nest.after);
     CHECK(g_lastFrame.find("\"guard\":1") != std::string::npos);
 
-    CHECK(VH(getHookFeature)("faultGuard") == 1);
+    // code within reach of the game (linux only): made, written only over the bytes expected, run, then freed
+    void* code = VH(codeAlloc)(100, TRUE);
+    CHECK(code != nullptr);
+    const uint8_t ret42[] = {0xB8, 0x2A, 0x00, 0x00, 0x00, 0xC3};  // mov eax, 42; ret
+    const uint8_t zeros[sizeof(ret42)] = {};
+    CHECK(!VH(codeWrite)(code, ret42, sizeof(ret42), ret42));
+    CHECK(VH(codeWrite)(code, ret42, sizeof(ret42), zeros));
+    CHECK(VH(codeProtect)(code, 4096, 0x20) && !VH(codeProtect)(code, 4096, 0x02));
+    CHECK(reinterpret_cast<int (*)()>(code)() == 42);
+    const std::vector<uint8_t> rets(200, 0xC3);  // more than one of the host's patches
+    CHECK(VH(codeWrite)(static_cast<uint8_t*>(code) + 16, rets.data(), rets.size(), nullptr));
+    CHECK(static_cast<uint8_t*>(code)[16] == 0xC3 && static_cast<uint8_t*>(code)[215] == 0xC3);
+    CHECK(!VH(codeWrite)(&ran, ret42, sizeof(ret42), nullptr));
+    CHECK(!VH(codeWrite)(code, rets.data(), 5000, nullptr));
+    CHECK(VH(codeFree)(code) && !VH(codeFree)(code));
+    CHECK(VH(getHookFeature)("faultGuard") == 1 && VH(getHookFeature)("codeWrite") == 1);
 
     // settings through the plugin's own ini
     CHECK(VH(setHookKey)(VH_KEY_RELOAD, 0x75));
@@ -192,6 +208,7 @@ int main(int argc, char** argv) {
     CHECK(log.find("Windows.asi") != std::string::npos);
     CHECK(log.find("hudObjective: not in ViceHook for Linux yet") != std::string::npos);
     CHECK(log.find("no installed font") == std::string::npos);
+    CHECK(log.find("codeWrite: 6 bytes") != std::string::npos && log.find("not the ones expected") != std::string::npos);
     CHECK(!fake::logged().empty());
 
     if (!vh::test::failures) fs::remove_all(dir);

@@ -1950,14 +1950,26 @@ static inline HMODULE vhThisModule(void) {
     return dladdr(&here, &info) ? info.dli_fbase : (HMODULE)0;
 }
 
-// ---- Linux only: faults ----------------------------------------------------
-// What a Windows plugin does with __try / __except. getHookFeature knows it; a plugin that also builds for Windows
-// looks it up with dlsym.
+// ---- Linux only: faults and the game's code --------------------------------
+// What a Windows plugin does with __try / __except, VirtualAlloc and VirtualProtect. getHookFeature knows them; a
+// plugin that also builds for Windows looks them up with dlsym.
 //
 // faultGuard runs FN(ARG) under PengVIn's fault guard: TRUE when it ran to its end, FALSE when it faulted (a bad
 // read or write, an illegal instruction, a division by zero), with the signal in SIGNAL (may be null). As with __try,
 // a fault leaves FN where it was, so nothing in it may need a destructor. Guards nest. Any thread.
 VH_API BOOL faultGuard(void (*fn)(void*), void* arg, int* signal);
+// codeAlloc gives SIZE bytes of zeroed whole pages within rel32 reach of every byte of the game's image (a jump
+// from the game's code reaches them and back), executable or not, or null. They stay until codeFree, which takes the
+// address codeAlloc gave, once nothing can run in it any more; they outlive the plugin, so a stub the game may still
+// call can be left for good. codeProtect changes pages inside a codeAlloc block to 0x04 (PAGE_READWRITE), 0x20
+// (PAGE_EXECUTE_READ) or 0x40 (PAGE_EXECUTE_READWRITE). Any thread.
+VH_API void* codeAlloc(size_t size, BOOL executable);
+VH_API BOOL codeProtect(void* address, size_t size, DWORD access);
+VH_API BOOL codeFree(void* address);
+// codeWrite writes SIZE bytes (at most 4096) into the game's code or a codeAlloc block, with every other game thread
+// stopped, so none runs half-written code. With EXPECTED (may be null) the SIZE bytes there must be those first, else
+// nothing is written. FALSE when nothing was written: ViceHook.log says why. Any thread.
+VH_API BOOL codeWrite(void* address, const void* bytes, size_t size, const void* expected);
 
 #ifdef __cplusplus
 // faultGuard for a lambda: vhGuard([&] { ... }), TRUE when it ran to its end. The same rule: nothing in it may need a
