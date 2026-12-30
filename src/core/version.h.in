@@ -1,0 +1,16 @@
+#pragma once
+
+/** the upstream release this build follows, as getHookVersion packs it: major << 16 | minor << 8 | patch */
+#define VH_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define VH_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define VH_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define VH_VERSION_TEXT "@VICEHOOK_UPSTREAM@"
+
+/** the linux port's own revision on top of that release */
+#define VH_PORT @VICEHOOK_PORT@
+
+/** the commit this build was made from */
+#define VH_COMMIT "@VICEHOOK_COMMIT@"
+
+/** a release build, not a developer's */
+#define VH_RELEASE @VICEHOOK_RELEASE@
