@@ -10,6 +10,9 @@ ViceHook builds for Linux with few or no changes. Under the hood it uses PengVIn
 overlay, detours) where ViceHook for Windows uses its own hooks. See [docs/STATUS.md](docs/STATUS.md) for which
 exports work, what differs, and what is still a stub.
 
+Plugins built for it: [ViceLua](https://github.com/TuxVice/ViceLua) (Lua and Luau mods), [ViceMenu](https://github.com/TuxVice/ViceMenu) (the mod menu) and
+[Kerosene](https://github.com/TuxVice/Kerosene) (ACDevkit's mod menu).
+
 ## Requirements
 
 - x86-64 Linux, with PengVIn using mod ABI 1.6 or newer
