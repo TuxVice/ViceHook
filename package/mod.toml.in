@@ -1,0 +1,6 @@
+name = "ViceHook"
+version = "@VICEHOOK_UPSTREAM@"
+author = "Ethan Aldrich (ViceHook), Linux port by DanFQ"
+description = "ViceHook's plugin API for native Linux plugins: scripts, natives, overlay drawing, input, events and menu pages."
+library = "libViceHook.so"
+abi = "1.6"
