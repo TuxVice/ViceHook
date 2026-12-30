@@ -75,6 +75,7 @@ add_library(ViceHook SHARED
   src/game/spawn.cpp
   src/game/memory.cpp
   src/game/raycast.cpp
+  src/game/vehparts.cpp
   src/exports/misc.cpp
   src/exports/unsupported.cpp)
 target_link_libraries(ViceHook PRIVATE vhcore dl pthread)

@@ -23,7 +23,6 @@ void unsupported(const char* name) {
 // sorted, for exportUnsupported
 constexpr const char* kNames[] = {
     "addStoryCash",
-    "addVehiclePart",
     "alertClose",
     "alertOpen",
     "alertPoll",
@@ -78,7 +77,6 @@ constexpr const char* kNames[] = {
     "gameImageSet",
     "getFlowActiveNodes",
     "getFlowState",
-    "getVehicleParts",
     "giveItem",
     "gravityGet",
     "gravityReset",
@@ -178,7 +176,6 @@ constexpr const char* kNames[] = {
     "radioStationNow",
     "radioStationRemove",
     "radioStationTune",
-    "removeVehiclePart",
     "rpfModInfo",
     "rpfModInstall",
     "rpfModJobOutput",
@@ -751,23 +748,8 @@ VH_API int pedsDressed(Ped*, int) {
 
 // ---- vehicles: parts, paint, handling, plates, wheels and pedals ------------------------------------------------------
 
-VH_API BOOL addVehiclePart(Vehicle, uint32_t) {
-    unsupported("addVehiclePart");
-    return FALSE;
-}
-
-VH_API int getVehicleParts(Vehicle, uint32_t*, int) {
-    unsupported("getVehicleParts");
-    return -1;
-}
-
 VH_API BOOL paintNearest(int, uint32_t, uint32_t*, uint32_t*, float*) {
     unsupported("paintNearest");
-    return FALSE;
-}
-
-VH_API BOOL removeVehiclePart(Vehicle, uint32_t) {
-    unsupported("removeVehiclePart");
     return FALSE;
 }
 
