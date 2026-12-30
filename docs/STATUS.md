@@ -1,7 +1,7 @@
 # Export status
 
 ViceHook for Linux follows ViceHook 0.38.0's SDK (`sdk/include/vicehook/main.h`): every one of its 358 exports is in
-`libViceHook.so`, so a plugin built against the SDK always loads. 135 of them work; the other 223 are stubs for
+`libViceHook.so`, so a plugin built against the SDK always loads. 140 of them work; the other 218 are stubs for
 now. `getHookFeature("name")` tells a plugin which is which at run time: 1 works, 0 doesn't here, -1 no such export.
 
 ## What works
@@ -19,6 +19,7 @@ now. `getHookFeature("name")` tells a plugin which is which at run time: 1 works
 | Settings files | `configGetInt`, `configGetFloat`, `configGetBool`, `configGetString`, `configSet`, `configVersion`, `modLog`, `configGetStringIn`, `configSetIn`, `configVersionIn`, `modLogIn` |
 | The game | `gameState`, `raycast`, `worldToScreen`, `entityOwnerSet`, `entityOwnerGet`, `entitiesOwnedBy` |
 | The game, build 1.0.2.1 | `spawnObject`, `spawnPed`, `spawnVehicle`, `giveWeapon`, `worldGetAll`, `worldGetNear`, `poolCapacity`, `scriptSpawnCount`, `scriptSpawnCounts` |
+| Vehicle parts and paint, build 1.0.2.1 | `getVehicleParts`, `addVehiclePart`, `removeVehiclePart`, `paintNearest`, `vehiclePaintNearest` |
 | Memory and code | `memRead`, `memWrite`, `hookInstall`, `hookRemove`, `patternFind`, `getPatterns`, `getGameBase`, `getGameImage` |
 | About ViceHook | `getHookVersion`, `getHookBuild`, `getHookFeature`, `getGameVersion`, `getGameBuildName`, `gameStoryKnown`, `getLogPath`, `getLayerName`, `logLine`, `setPerfLog` |
 
@@ -44,6 +45,10 @@ now. `getHookFeature("name")` tells a plugin which is which at run time: 1 works
 - **Input**: the console isn't there yet, so its key (`` ` ``) reaches the game. A plugin switched off after three
   faults is off for this run only.
 - **`worldGetAll`** has no pickups (`VH_WORLD_PICKUPS` gives -1).
+- **Vehicle parts** call the game's own part functions, as upstream does. PengVIn hands out no native handlers, so
+  ViceHook finds them itself in the game's function table, then reads the part functions out of the add-a-part and
+  remove-a-part handlers. When that code was changed in memory, it reads them from the game's exe file in PengVIn's
+  title folder instead. `ViceHook.log` says which, or why parts are off.
 
 ## Stubs
 
@@ -58,7 +63,7 @@ its first call is named in `ViceHook.log`.
 | Catalogues, thumbnails, items, awards, prices, shops and the wheel | `awardAdd`, `awardHas`, `awardRemove`, `catalogGet`, `catalogGetError`, `giveItem`, `itemAwardGrant`, `itemCount`, `itemInfoAdd`, `itemInfoHas`, `itemInfoRemove`, `itemPriceAdd`, `itemPriceHas`, `itemPriceRemove`, `shopItemAdd`, `shopItemRemove`, `shopItems`, `thumbGet`, `thumbGetError`, `wardrobeItems`, `wheelItemAdd`, `wheelItemHas`, `wheelItemRemove` |
 | Money, outfits, the time-cycle and streaming | `addStoryCash`, `moneyAdd`, `moneyGet`, `outfitApply`, `outfitRelease`, `outfitSave`, `spawnPedOutfit`, `streamFiles`, `timecycleClear`, `timecycleSet`, `timecycleVarClear`, `timecycleVarGet`, `timecycleVarSet` |
 | Peds: clothes, body, bones and ammo | `pedAmmo`, `pedAmmoSet`, `pedBody`, `pedBodySet`, `pedBoneRotationClear`, `pedBoneRotationSet`, `pedBoneTransformClear`, `pedBoneTransformSet`, `pedBonesSet`, `pedWorn`, `pedWornEquip`, `pedWornKeys`, `pedWornRemove`, `pedWornRemoveCategories`, `pedsDressed` |
-| Vehicles: parts, paint, handling, plates, wheels and pedals | `addVehiclePart`, `getVehicleParts`, `paintNearest`, `removeVehiclePart`, `vehicleHandlingGet`, `vehicleHandlingReset`, `vehicleHandlingSet`, `vehicleModFits`, `vehiclePaintNearest`, `vehiclePartValue`, `vehiclePedal`, `vehiclePlateGet`, `vehiclePlateSet`, `vehicleSirenTraffic`, `vehicleWheels` |
+| Vehicles: handling, plates, wheels and pedals | `vehicleHandlingGet`, `vehicleHandlingReset`, `vehicleHandlingSet`, `vehicleModFits`, `vehiclePaintNearest`, `vehiclePartValue`, `vehiclePedal`, `vehiclePlateGet`, `vehiclePlateSet`, `vehicleSirenTraffic`, `vehicleWheels` |
 | Weapons' stats, gravity and the camera | `cameraViewMode`, `cameraViewModeSet`, `gravityGet`, `gravityReset`, `gravitySet`, `weaponStatClear`, `weaponStatGet`, `weaponStatSet` |
 | The pause menu, settings and alert pages | `alertClose`, `alertOpen`, `alertPoll`, `alertState`, `alertUpdate`, `pauseRowAdd`, `pauseRowInfo`, `pauseRowPass`, `pauseRowRemove`, `settingsRowAdd`, `settingsRowRemove`, `settingsSectionAdd`, `settingsSectionRemove` |
 | Saves and the autosave | `autosaveRunning`, `dropHeldSaves`, `holdGameSaves`, `holdPauseSave`, `pauseSavesRefused`, `savesBackup`, `savesCancel`, `savesInfo`, `savesList`, `savesRestore`, `savesState` |
